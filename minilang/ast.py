@@ -179,7 +179,7 @@ class Parser:
 
 
 
-    def Item(self) -> Declaracao | Atribuicao | Print | Bloco:
+    def Item(self) -> Declaracao | Atribuicao | Print | Bloco | Enquanto | Condicional:
         token = self.tokens[self.current]
         tipo = token[0]
         if tipo == "KW_INT":
@@ -199,7 +199,7 @@ class Parser:
             f"na linha {token[2]}, coluna {token[3]}"
         )
 
-    def ListaItens(self, fim:str="EOF") -> list[Declaracao | Atribuicao | Print | Bloco]:
+    def ListaItens(self, fim:str="EOF") -> list[Declaracao | Atribuicao | Print | Bloco | Enquanto | Condicional]:
         itens = []
         while self.tokens[self.current][0] not in (fim, "EOF"):
             itens.append(self.Item())
