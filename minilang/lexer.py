@@ -7,8 +7,11 @@ class Lexer:
         "if": "KW_IF",
         "else": "KW_ELSE",
         "while": "KW_WHILE",
+        "bool": "KW_BOOL",
         "true": "BOOL_LITERAL",
         "false": "BOOL_LITERAL",
+        "AND": "AND",
+        "OR": "OR"
     }
 
     def __init__(self, source, start, current, line, column, start_line, start_column, diagnostics):

@@ -2,52 +2,60 @@ from __future__ import annotations
 
 
 class Inteiro:
-    def __init__(self, value):
+    def __init__(self, value, location:tuple):
         self.value = value
+        self.location = location
 
 class Variavel:
-    def __init__(self, value):
+    def __init__(self, value, location:tuple):
         self.value = value
+        self.location = location
 
 class Booleano:
-    def __init__(self, value:bool):
+    def __init__(self, value:bool, location:tuple):
         self.value = value
+        self.location = location
 
 class Binaria:
-    def __init__(self, operator, left, right):
+    def __init__(self, operator, left, right, location:tuple):
         self.operator = operator
         self.right = right
         self.left = left
-
+        self.location = location 
 class Atribuicao:
-    def __init__(self, variable : Variavel, expr):
+    def __init__(self, variable : Variavel, expr, location:tuple):
         self.variable = variable
         self.expr = expr
+        self.location = location
 
 class Declaracao:
-    def __init__(self, type, ident):
+    def __init__(self, type, ident, location):
         self.type = type
         self.ident = ident
+        self.location = location
 
 class Print:
-    def __init__(self, command, expr):
+    def __init__(self, command, expr, location:tuple):
         self.command = command
         self.expr = expr
+        self.location = location
 
 class Bloco:
-    def __init__(self, itens):
+    def __init__(self, itens, location:tuple):
         self.itens = itens
-
+        self.location = location
 class Condicional:
-    def __init__(self, condition, if_block, else_block):
+    def __init__(self, condition, if_block, else_block, location:tuple):
         self.condition = condition
         self._if = if_block
         self.else_block = else_block
+        self.location = location
 
 class Enquanto:
-    def __init__(self, condition, block):
+    def __init__(self, condition, block, location:tuple):
         self.condition = condition
         self.block = block
+        self.location = location
 class Programa:
     def __init__(self, itens):
         self.itens = itens
@@ -74,16 +82,74 @@ class Parser:
             f"na linha {token[2]}, coluna {token[3]}"
         
         )
+
+    def Relacional(self) -> Binaria:
+        esquerda = self.Soma()
+        if esquerda is None:
+            return None
+
+        tipo = self.tokens[self.current][0]
+        if tipo in ("LESS", "LESS_EQUAL", "GREATER", "GREATER_EQUAL"):
+            operador = self.Esperado(tipo)
+            direita = self.Soma()
+            if direita is None:
+                return None
+            esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
+        return esquerda
+    def Expressao(self):
+        return self.Ou()
+
+    def Igual(self) -> Binaria:
+        esquerda = self.Relacional()
+        if esquerda is None:
+            return None
+        tipo = self.tokens[self.current][0]
+        if tipo in ("EQUAL_EQUAL", "BANG_EQUAL"):
+            operador = self.Esperado(tipo)
+
+            direita = self.Relacional()
+            if direita is None:
+                return None
+            esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
+        return esquerda
+    def E(self):
+        esquerda = self.Igual()
+        if esquerda is None:
+            return None
+
+        while self.tokens[self.current][0] == "AND":
+            operador = self.Esperado("AND")
+            direita = self.Igual()
+            if direita is None:
+                return None
+
+            esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
+
+        return esquerda
+    def Ou(self):
+        esquerda = self.E()
+        if esquerda is None:
+            return None
+
+        while self.tokens[self.current][0] == "OR":
+            operador = self.Esperado("OR")
+            direita = self.E()
+            if direita is None:
+                return None
+
+            esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
+
+        return esquerda
     # Expr → Termo PLUS Expr
     # | Termo MINUS Expr
     # | Termo
     # Termo → IDENT | INT_LITERAL
-    def Expressao(self):
+    def Soma(self):
         esquerda = self.Termo()  
         if esquerda is None:
             return None
             
-        while self.current < len(self.tokens) and self.tokens[self.current][0] in ("PLUS", "MINUS", "EQUAL_EQUAL", "BANG_EQUAL", "LESS_EQUAL", "LESS", "GREATER_EQUAL", "GREATER"):
+        while self.current < len(self.tokens) and self.tokens[self.current][0] in ("PLUS", "MINUS"):
             op_token = self.tokens[self.current]
             operador = op_token[1]
             self.current += 1 
@@ -92,7 +158,7 @@ class Parser:
             if direita is None:
                 return None  
                 
-            esquerda = Binaria(operador, esquerda, direita)
+            esquerda = Binaria(operador, esquerda, direita, (op_token[2], op_token[3]))
             
         return esquerda
 
@@ -110,25 +176,24 @@ class Parser:
             if direita is None:         
                 return None
    
-            esquerda = Binaria(operador, esquerda, direita)
+            esquerda = Binaria(operador, esquerda, direita, (op_token[2], op_token[3]))
             
         return esquerda
     
     def Fator(self):
+        
         if(self.current < len(self.tokens) and self.tokens[self.current][0] == "IDENT"):
-            var_name = self.tokens[self.current][1]
-            self.current += 1
-            return Variavel(var_name)
+            token = self.Esperado("IDENT")
+            return Variavel(token[1], (token[2], token[3]))
         elif(self.current < len(self.tokens) and self.tokens[self.current][0] == "INT_LITERAL"):
-            int_name = self.tokens[self.current][1]
-            self.current += 1
-            return Inteiro(int_name)
+            token = self.Esperado("INT_LITERAL")
+            return Inteiro(token[1], (token[2], token[3]))
         elif (self.current < len(self.tokens) and self.tokens[self.current][0] == "BOOL_LITERAL"):
             token = self.Esperado("BOOL_LITERAL")
-            return Booleano(token[1] == "true")
+            return Booleano(token[1] == "true", (token[2], token[3]))
         if self.current < len(self.tokens) and self.tokens[self.current][0] == "LPAREN":
             self.current += 1 
-            expr = self.Expressao()  
+            expr = self.Expressao()
             
       
             if self.current < len(self.tokens) and self.tokens[self.current][0] == "RPAREN":
@@ -140,7 +205,7 @@ class Parser:
 
     def Atribuicao(self) -> Atribuicao:
         ident = self.Esperado("IDENT")
-        variavel = Variavel(ident[1])
+        variavel = Variavel(ident[1], (ident[2], ident[3]))
 
         self.Esperado("ASSIGN")
 
@@ -154,13 +219,17 @@ class Parser:
 
         self.Esperado("SEMICOLON")
 
-        return Atribuicao(variavel, expressao)
+        return Atribuicao(variavel, expressao, variavel.location)
 
     def Declaracao(self) -> Declaracao:
-        tipo = self.Esperado("KW_INT")
-        ident = self.Esperado("IDENT")
+        if self.tokens[self.current][0] == "KW_INT":
+            tipo = self.Esperado("KW_INT")
+            ident = self.Esperado("IDENT")
+        elif self.tokens[self.current][0] == "KW_BOOL":
+            tipo = self.Esperado("KW_BOOL")
+            ident = self.Esperado("IDENT")
         self.Esperado("SEMICOLON")
-        return Declaracao(tipo[1], ident[1])
+        return Declaracao(tipo[1], ident[1], (ident[2], ident[3]))
 
     def Saida(self) -> Print:
         token = self.Esperado("KW_PRINT")
@@ -175,7 +244,7 @@ class Parser:
 
         self.Esperado("RPAREN")
         self.Esperado("SEMICOLON")
-        return Print(token[1], expr)
+        return Print(token[1], expr, (token[2], token[3]))
 
 
 
@@ -183,6 +252,8 @@ class Parser:
         token = self.tokens[self.current]
         tipo = token[0]
         if tipo == "KW_INT":
+            return self.Declaracao()
+        elif tipo == "KW_BOOL":
             return self.Declaracao()
         elif tipo == "IDENT":
             return self.Atribuicao()
@@ -207,15 +278,20 @@ class Parser:
         return itens
     
     def Escopo(self) -> Bloco:
-        self.Esperado("LBRACE")
+        token = self.Esperado("LBRACE")
         itens = self.ListaItens("RBRACE")
         self.Esperado("RBRACE")
-        return Bloco(itens)
+        return Bloco(itens, (token[2], token[3]))
 
     def Se(self) -> Condicional:
-        self.Esperado("KW_IF")
+        token_if = self.Esperado("KW_IF")
         self.Esperado("LPAREN")
         condicao = self.Expressao()
+        if condicao == None:
+            raise SyntaxError(
+                f"Condição Inválida: {self.tokens[self.current][0]}"
+                    f"Na linha {self.tokens[self.current][2]} coluna {self.tokens[self.current][3]}"
+            )
         self.Esperado("RPAREN")
         
         entao = self.Escopo()
@@ -224,18 +300,23 @@ class Parser:
 
         if self.tokens[self.current][0] == "KW_ELSE":
             self.Esperado("KW_ELSE")
-            senao = self.Escopo
+            senao = self.Escopo()
 
-        return Condicional(condicao, entao, senao)
+        return Condicional(condicao, entao, senao, (token_if[2], token_if[3]))
 
     def Enquanto(self) -> Enquanto:
-        self.Esperado("KW_WHILE")
+        token_while = self.Esperado("KW_WHILE")
         self.Esperado("LPAREN")
         condicao = self.Expressao()
+        if condicao == None:
+            raise SyntaxError(
+                f"Condição Inválida: {self.tokens[self.current][0]}"
+                f"Na linha {self.tokens[self.current][2]} coluna {self.tokens[self.current][3]}"
+            )
         self.Esperado("RPAREN")
         bloco = self.Escopo()
 
-        return Enquanto(condicao, bloco)
+        return Enquanto(condicao, bloco, (token_while[2], token_while[3]))
 
     
     def Programa(self) -> Programa:
