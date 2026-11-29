@@ -1,5 +1,6 @@
 from minilang.ast import (
-    Programa, Declaracao, Atribuicao, Print, Binaria, Inteiro, Variavel, Bloco
+    Programa, Declaracao, Atribuicao, Print, Binaria, Inteiro, Variavel, Bloco,
+    Booleano, Condicional, Enquanto,
 )
 
 
@@ -20,7 +21,17 @@ def descrever(no):
     if isinstance(no, Variavel):
         return f"Variavel({no.value})", []
     if isinstance(no, Bloco):
-        return f"Bloco", no.itens
+        return "Bloco", no.itens
+    if isinstance(no, Booleano):
+        valor = "true" if no.value else "false"
+        return f"Booleano({valor})", []
+    if isinstance(no, Condicional):
+        filhos = [no.condition, no._if]
+        if no.else_block is not None:
+            filhos.append(no.else_block)
+        return "Condicional", filhos
+    if isinstance(no, Enquanto):
+        return "Enquanto", [no.condition, no.block]
     raise TypeError(f"No de AST desconhecido: {type(no).__name__}")
 
 

@@ -7,9 +7,10 @@ class Inteiro:
         self.location = location
 
 class Variavel:
-    def __init__(self, value, location:tuple):
+    def __init__(self, value, location:tuple, token=None):
         self.value = value
         self.location = location
+        self.token = token
 
 class Booleano:
     def __init__(self, value:bool, location:tuple):
@@ -83,71 +84,50 @@ class Parser:
         
         )
 
-    def Relacional(self) -> Binaria:
+    def Relacional(self):
         esquerda = self.Soma()
-        if esquerda is None:
-            return None
 
         tipo = self.tokens[self.current][0]
         if tipo in ("LESS", "LESS_EQUAL", "GREATER", "GREATER_EQUAL"):
             operador = self.Esperado(tipo)
             direita = self.Soma()
-            if direita is None:
-                return None
             esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
         return esquerda
     def Expressao(self):
         return self.Ou()
 
-    def Igual(self) -> Binaria:
+    def Igual(self):
         esquerda = self.Relacional()
-        if esquerda is None:
-            return None
         tipo = self.tokens[self.current][0]
         if tipo in ("EQUAL_EQUAL", "BANG_EQUAL"):
             operador = self.Esperado(tipo)
 
             direita = self.Relacional()
-            if direita is None:
-                return None
             esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
         return esquerda
     def E(self):
         esquerda = self.Igual()
-        if esquerda is None:
-            return None
 
         while self.tokens[self.current][0] == "AND":
             operador = self.Esperado("AND")
             direita = self.Igual()
-            if direita is None:
-                return None
 
             esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
 
         return esquerda
     def Ou(self):
         esquerda = self.E()
-        if esquerda is None:
-            return None
 
         while self.tokens[self.current][0] == "OR":
             operador = self.Esperado("OR")
             direita = self.E()
-            if direita is None:
-                return None
 
             esquerda = Binaria(operador[1], esquerda, direita, (operador[2], operador[3]))
 
         return esquerda
-    # Expr → Termo PLUS Expr
-    # | Termo MINUS Expr
-    # | Termo
-    # Termo → IDENT | INT_LITERAL
+
     def Soma(self):
         esquerda = self.Termo()  
-        if esquerda is None:
-            return None
             
         while self.current < len(self.tokens) and self.tokens[self.current][0] in ("PLUS", "MINUS"):
             op_token = self.tokens[self.current]
@@ -155,8 +135,6 @@ class Parser:
             self.current += 1 
             
             direita = self.Termo()  
-            if direita is None:
-                return None  
                 
             esquerda = Binaria(operador, esquerda, direita, (op_token[2], op_token[3]))
             
@@ -164,8 +142,6 @@ class Parser:
 
     def Termo(self):
         esquerda = self.Fator()
-        if esquerda is None:
-            return None
             
         while self.current < len(self.tokens) and self.tokens[self.current][0] in ("STAR", "SLASH"):
             op_token = self.tokens[self.current]
@@ -173,49 +149,42 @@ class Parser:
             self.current += 1 # consome o STAR ou SLASH
             
             direita = self.Fator()
-            if direita is None:         
-                return None
    
             esquerda = Binaria(operador, esquerda, direita, (op_token[2], op_token[3]))
             
         return esquerda
     
     def Fator(self):
-        
-        if(self.current < len(self.tokens) and self.tokens[self.current][0] == "IDENT"):
-            token = self.Esperado("IDENT")
-            return Variavel(token[1], (token[2], token[3]))
-        elif(self.current < len(self.tokens) and self.tokens[self.current][0] == "INT_LITERAL"):
-            token = self.Esperado("INT_LITERAL")
-            return Inteiro(token[1], (token[2], token[3]))
-        elif (self.current < len(self.tokens) and self.tokens[self.current][0] == "BOOL_LITERAL"):
-            token = self.Esperado("BOOL_LITERAL")
-            return Booleano(token[1] == "true", (token[2], token[3]))
-        if self.current < len(self.tokens) and self.tokens[self.current][0] == "LPAREN":
-            self.current += 1 
+        token = self.tokens[self.current]
+        tipo, lexema, linha, coluna = token
+
+        if tipo == "IDENT":
+            self.Esperado(tipo)
+            return Variavel(lexema, (linha, coluna), token)
+        if tipo == "INT_LITERAL":
+            self.Esperado(tipo)
+            return Inteiro(int(lexema), (linha, coluna))
+        if tipo == "BOOL_LITERAL":
+            self.Esperado(tipo)
+            return Booleano(lexema == "true", (linha, coluna))
+        if tipo == "LPAREN":
+            self.Esperado("LPAREN")
             expr = self.Expressao()
-            
-      
-            if self.current < len(self.tokens) and self.tokens[self.current][0] == "RPAREN":
-                self.current += 1  
-                return expr  
-            
-            return None
-        return None
+            self.Esperado("RPAREN")
+            return expr
+
+        raise SyntaxError(
+            f"Esperada uma expressão, encontrado {tipo} "
+            f"na linha {linha}, coluna {coluna}"
+        )
 
     def Atribuicao(self) -> Atribuicao:
         ident = self.Esperado("IDENT")
-        variavel = Variavel(ident[1], (ident[2], ident[3]))
+        variavel = Variavel(ident[1], (ident[2], ident[3]), ident)
 
         self.Esperado("ASSIGN")
 
         expressao = self.Expressao()
-        if expressao is None:
-            token = self.tokens[self.current]
-            raise SyntaxError(
-                f"Esperada uma expressão, encontrado {token[0]} "
-                f"na linha {token[2]}, coluna {token[3]}"
-            )
 
         self.Esperado("SEMICOLON")
 
@@ -235,12 +204,6 @@ class Parser:
         token = self.Esperado("KW_PRINT")
         self.Esperado("LPAREN")
         expr = self.Expressao()
-        if expr is None:
-            atual = self.tokens[self.current]
-            raise SyntaxError(
-                f"Esperada uma expressão, encontrado {atual[0]} "
-                f"na linha {atual[2]}, coluna {atual[3]}"
-            )
 
         self.Esperado("RPAREN")
         self.Esperado("SEMICOLON")
@@ -287,11 +250,6 @@ class Parser:
         token_if = self.Esperado("KW_IF")
         self.Esperado("LPAREN")
         condicao = self.Expressao()
-        if condicao == None:
-            raise SyntaxError(
-                f"Condição Inválida: {self.tokens[self.current][0]}"
-                    f"Na linha {self.tokens[self.current][2]} coluna {self.tokens[self.current][3]}"
-            )
         self.Esperado("RPAREN")
         
         entao = self.Escopo()
@@ -308,11 +266,6 @@ class Parser:
         token_while = self.Esperado("KW_WHILE")
         self.Esperado("LPAREN")
         condicao = self.Expressao()
-        if condicao == None:
-            raise SyntaxError(
-                f"Condição Inválida: {self.tokens[self.current][0]}"
-                f"Na linha {self.tokens[self.current][2]} coluna {self.tokens[self.current][3]}"
-            )
         self.Esperado("RPAREN")
         bloco = self.Escopo()
 
