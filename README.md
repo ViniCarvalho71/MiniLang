@@ -16,13 +16,13 @@ Código-fonte → Lexer → Tokens → Parser → AST → Visualização textual
 * Nenhuma biblioteca externa: o projeto e os testes utilizam a biblioteca padrão do Python.
 * Arquivos-fonte salvos em UTF-8, preferencialmente com extensão `.min`.
 
-Abra o terminal na pasta raiz `MiniLang`, onde estão `main.py` e `README.md`, e confira o interpretador:
+Abra o terminal na pasta raiz `MiniLang`, onde estão `compilador.py` e `README.md`, e confira o interpretador:
 
 ```bash
 python --version
 ```
 
-No Windows, se o comando disponível for `py`, substitua `python` por `py -3` nos comandos abaixo. Se houver erro de codificação ao imprimir a árvore, use `python -X utf8 main.py examples/ast.min`.
+No Windows, se o comando disponível for `py`, substitua `python` por `py -3` nos comandos abaixo. Se houver erro de codificação ao imprimir a árvore, use `python -X utf8 compilador.py examples/ast.min`.
 
 ## Integrantes
 
@@ -37,7 +37,7 @@ No Windows, se o comando disponível for `py`, substitua `python` por `py -3` no
 ```text
 MiniLang/
 ├── README.md
-├── main.py
+├── compilador.py
 ├── minilang/
 │   ├── __init__.py
 │   ├── lexer.py
@@ -55,7 +55,7 @@ MiniLang/
     └── erro_sintatico.min
 ```
 
-### `main.py`
+### `compilador.py`
 
 Ponto de entrada do programa.
 
@@ -73,7 +73,7 @@ O lexer percorre o código-fonte símbolo por símbolo, reconhecendo tokens, ign
 
 ### `tests/`
 
-Contém testes automatizados do lexer, do parser e da integração pelo `main.py`. Os testes do parser verificam os nós da AST, precedência, associatividade, parênteses, sequência de comandos, entrada vazia, consumo de EOF e diagnósticos com posição. Os testes de integração executam os exemplos de entrega e verificam os códigos de saída.
+Contém testes automatizados do lexer, do parser e da integração pelo `compilador.py`. Os testes do parser verificam os nós da AST, precedência, associatividade, parênteses, sequência de comandos, entrada vazia, consumo de EOF e diagnósticos com posição. Os testes de integração executam os exemplos de entrega e verificam os códigos de saída.
 
 ### `examples/programa.min`
 
@@ -86,13 +86,13 @@ O programa contém exemplos das principais construções léxicas da linguagem e
 Para consultar os argumentos disponíveis:
 
 ```bash
-python main.py --help
+python compilador.py --help
 ```
 
 A partir da pasta raiz do projeto, execute:
 
 ```bash
-python main.py examples/ast.min
+python compilador.py examples/ast.min
 ```
 
 O programa exibe os tokens, os diagnósticos e a AST. Requer Python 3.9 ou superior, sem dependências externas.
@@ -100,7 +100,7 @@ O programa exibe os tokens, os diagnósticos e a AST. Requer Python 3.9 ou super
 Para executar somente o lexer com o exemplo original:
 
 ```bash
-python main.py examples/programa.min --somente-lexer
+python compilador.py examples/programa.min --somente-lexer
 ```
 
 Esse exemplo original inclui construções reconhecidas pelo lexer que estão fora do escopo do parser.
@@ -135,7 +135,7 @@ A multiplicação fica no ramo direito da soma, preservando a precedência. Par�
 Para demonstrar um erro sintático:
 
 ```bash
-python main.py examples/erro_sintatico.min
+python compilador.py examples/erro_sintatico.min
 ```
 
 O resultado inclui `Esperada uma expressão, encontrado RPAREN na linha 2, coluna 11`. O programa para no primeiro erro sintático e retorna código de saída 1. Erros léxicos também impedem a geração da AST.
@@ -150,7 +150,7 @@ O arquivo inválido contém um comentário na primeira linha e `print(2 + );` na
 * Erros de leitura e erros sintáticos são exibidos na saída de erro do terminal.
 * Código `0`: análise concluída com sucesso; código `1`: erro de leitura, léxico ou sintático; código `2`: argumentos de linha de comando inválidos.
 
-Use aspas quando o caminho do arquivo contiver espaços, por exemplo: `python main.py "examples/meu programa.min"`.
+Use aspas quando o caminho do arquivo contiver espaços, por exemplo: `python compilador.py "examples/meu programa.min"`.
 
 ## Testes
 
@@ -219,7 +219,7 @@ Os nós produzidos são `Programa`, `Declaracao`, `Atribuicao`, `Print`, `Binari
 
 * Parser e classes da AST: `minilang/ast.py`.
 * Visualização textual: `minilang/visualizador.py`.
-* Integração e execução: `main.py`.
+* Integração e execução: `compilador.py`.
 * Testes automatizados: pasta `tests/`, com resultado verificado acima.
 * Programa válido e AST correspondente: `examples/ast.min` e a seção de exemplo deste README.
 * Programa inválido e diagnóstico correspondente: `examples/erro_sintatico.min` e as instruções deste README.
