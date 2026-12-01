@@ -1,280 +1,171 @@
-# MiniLang — Analisadores Léxico e Sintático
+# MiniLang — Compilador e máquina virtual
 
-Projeto desenvolvido para implementação de um analisador léxico manual e de um parser descendente recursivo para a linguagem **MiniLang**, com visualização textual da Árvore Sintática Abstrata (AST).
-
-O analisador recebe o conteúdo completo de um arquivo-fonte, percorre a entrada da esquerda para a direita e produz os tokens reconhecidos e os diagnósticos encontrados durante a análise.
-
-No modo completo, os tokens alimentam o parser, que reconhece os comandos e constrói a AST. A árvore representa a estrutura do programa; as expressões não são executadas e não há análise semântica.
+O compilador lê um arquivo MiniLang, faz as análises léxica, sintática e semântica e traduz o programa para bytecode. A máquina virtual (VM) executa esse bytecode em memória ou a partir de um arquivo `.bc`.
 
 ```text
-Código-fonte → Lexer → Tokens → Parser → AST → Visualização textual
+Código-fonte → Lexer → Parser → AST → Análise semântica → RI → Bytecode → VM
 ```
 
-## Requisitos e preparação
+## Integrantes e contribuições
 
-* Python 3.9 ou superior, disponível no terminal.
-* Nenhuma biblioteca externa: o projeto e os testes utilizam a biblioteca padrão do Python.
-* Arquivos-fonte salvos em UTF-8, preferencialmente com extensão `.min`.
+As contribuições listadas abaixo foram identificadas no histórico do Git.
 
-Abra o terminal na pasta raiz `MiniLang`, onde estão `compilador.py` e `README.md`, e confira o interpretador:
+| Integrante | RA | Contribuição |
+| --- | --- | --- |
+| Mauricio Shiguemitsu Kamado Ikeda | 199029 | Implementação da máquina virtual e participação nas primeiras versões do lexer e da AST. |
+| Paulo Henrique Almeida Veloso Leite | 2008124 | Análise semântica e extensão do lexer e do parser para booleanos, blocos e controle de fluxo. |
+| Vinícius de Andrade Costa | 2002512 | Geração da representação intermediária (RI) e primeira visualização textual da AST. |
+| Vinícius Estevão Consolino Brandi | 2002558 | Varredura símbolo a símbolo, testes e integração do compilador com a VM. |
+| Vinícius Carvalho da Silva | 2002503 | Geração de bytecode a partir da RI e participação nas primeiras versões do lexer e da AST. |
 
-```bash
-python --version
-```
+## Requisitos
 
-No Windows, se o comando disponível for `py`, substitua `python` por `py -3` nos comandos abaixo. Se houver erro de codificação ao imprimir a árvore, use `python -X utf8 compilador.py examples/ast.min`.
-
-## Integrantes
-
-* Nome: Mauricio Shiguemitsu Kamado Ikeda / RA: 199029
-* Nome: Paulo Henrique Almeida Veloso Leite / RA: 2008124
-* Nome: Vinícius de Andrade Costa / RA: 2002512
-* Nome: Vinícius Estevão Consolino Brandi / RA: 2002558
-* Nome: Vinícius Carvalho da Silva / RA: 2002503
-
-## Estrutura do projeto
-
-```text
-MiniLang/
-├── README.md
-├── compilador.py
-├── minilang/
-│   ├── __init__.py
-│   ├── lexer.py
-│   ├── ast.py
-│   └── visualizador.py
-├── tests/
-│   ├── __init__.py
-│   ├── test_lexer.py
-│   ├── test_parser.py
-│   ├── test_main.py
-│   └── test_processamento_simbolo_a_simbolo.py
-└── examples/
-    ├── programa.min
-    ├── ast.min
-    └── erro_sintatico.min
-```
-
-### `compilador.py`
-
-Ponto de entrada do programa.
-
-É responsável por ler o arquivo-fonte, executar o lexer e o parser e exibir a AST. A opção `--somente-lexer` permite executar apenas a análise léxica.
-
-### `minilang/ast.py` e `minilang/visualizador.py`
-
-`ast.py` contém as classes dos nós e o parser. `visualizador.py` percorre os nós e formata a árvore com os operandos esquerdo e direito nessa ordem, sem executar as expressões.
-
-### `minilang/lexer.py`
-
-Contém a implementação do analisador léxico.
-
-O lexer percorre o código-fonte símbolo por símbolo, reconhecendo tokens, ignorando comentários e espaços em branco e registrando diagnósticos para símbolos inválidos.
-
-### `tests/`
-
-Contém testes automatizados do lexer, do parser e da integração pelo `compilador.py`. Os testes do parser verificam os nós da AST, precedência, associatividade, parênteses, sequência de comandos, entrada vazia, consumo de EOF e diagnósticos com posição. Os testes de integração executam os exemplos de entrega e verificam os códigos de saída.
-
-### `examples/programa.min`
-
-Arquivo-fonte de exemplo escrito em MiniLang.
-
-O programa contém exemplos das principais construções léxicas da linguagem e pode ser utilizado para testar manualmente o analisador.
+- Python 3.10 ou superior. Verificado com Python 3.13.13 no Windows.
+- O projeto e os testes usam a biblioteca padrão do Python.
+- Arquivos-fonte em UTF-8, de preferência com extensão `.min`.
 
 ## Execução
 
-Para consultar os argumentos disponíveis:
+Abra o terminal na raiz do projeto. No Windows, `py -3` pode ser usado no lugar de `python`.
 
-```bash
-python compilador.py --help
-```
-
-A partir da pasta raiz do projeto, execute:
+**Compilar e executar.** O exemplo imprime `14`. A VM recebe em memória o bytecode gerado nessa execução.
 
 ```bash
 python compilador.py examples/ast.min
 ```
 
-O programa exibe os tokens, os diagnósticos e a AST. Requer Python 3.9 ou superior, sem dependências externas.
+**Compilar para um arquivo e executar separadamente.** O primeiro comando grava o `.bc`. O segundo precisa apenas desse arquivo.
 
-Para executar somente o lexer com o exemplo original:
+```bash
+python compilador.py examples/ast.min -o programa.bc
+python vm.py programa.bc
+```
+
+**Inspecionar as etapas.** A opção `--mostrar-etapas` exibe tokens, AST anotada, símbolos, RI, tipos da memória e bytecode em `stderr`. O resultado do programa sai em `stdout`. Use `-X utf8` se o terminal apresentar problemas ao exibir os caracteres da árvore.
+
+```bash
+python -X utf8 compilador.py examples/ast.min --mostrar-etapas
+```
+
+**Executar apenas o lexer.** O exemplo original inclui declarações com inicialização, que a gramática final rejeita.
 
 ```bash
 python compilador.py examples/programa.min --somente-lexer
 ```
 
-Esse exemplo original inclui construções reconhecidas pelo lexer que estão fora do escopo do parser.
+Para ver um diagnóstico sintático com linha e coluna, rode `python compilador.py examples/erro_sintatico.min`. Erros léxicos, sintáticos ou semânticos impedem a gravação e a execução. O código de saída é `0` em caso de sucesso, `1` em caso de erro e `2` para argumentos inválidos no terminal.
 
-## Exemplo de AST
+## Estrutura e reaproveitamento
 
-O arquivo `examples/ast.min` contém:
+| Arquivo | Função |
+| --- | --- |
+| `compilador.py` | Liga as etapas e oferece os comandos de compilação, inspeção e execução integrada. |
+| `minilang/lexer.py` | Percorre o fonte símbolo a símbolo e produz tokens com linha e coluna. |
+| `minilang/ast.py` | Implementa o parser descendente recursivo e os nós da AST. |
+| `minilang/analise_semantica.py` | Mantém a tabela de símbolos, resolve os nomes por escopo e verifica tipos. |
+| `minilang/gerador_ri.py` | Traduz a AST anotada para uma lista de registros com símbolos, temporários e rótulos. |
+| `minilang/gerador_bytecode.py` | Traduz a RI para instruções de pilha, resolve saltos e grava o `.bc`. |
+| `minilang/visualizador.py` | Formata a AST anotada e a RI para inspeção. |
+| `vm.py` | Lê e executa o bytecode com uma pilha de operandos e memória tipada. |
+
+O trabalho final reaproveitou a varredura manual do primeiro trabalho, o parser e a AST do segundo, além do visualizador textual e dos testes dessas etapas. O lexer e o parser foram ampliados para reconhecer a linguagem estendida.
+
+## Linguagem e limitações
+
+A MiniLang aceita variáveis `int` e `bool`, atribuições, `print`, blocos com chaves, `if/else` e `while`. As expressões incluem aritmética, comparações, igualdade e os operadores lógicos `AND` e `OR`. As declarações inicializam `int` com `0` e `bool` com `false`. A divisão inteira trunca em direção a zero. `AND` e `OR` avaliam os dois operandos.
+
+Ficam fora do escopo declarações com inicializador explícito, operadores unários, funções, vetores, strings e entrada de dados. `examples/ast.min` é um exemplo válido para o fluxo completo.
+
+## Formato do bytecode
+
+O arquivo `.bc` é um JSON em UTF-8 com quatro campos.
+
+| Campo | Conteúdo |
+| --- | --- |
+| `versao` | Versão do formato, atualmente `1`. |
+| `instrucoes` | Lista de registros com `op` e `arg`. Instruções sem argumento são gravadas com `arg: null`. Saltos usam o índice da instrução de destino, começando em zero. |
+| `tipos_memoria` | Lista de `int` ou `bool` por posição de memória. Inclui variáveis e temporários. |
+| `mapa_origem` | Relaciona índices de instrução a objetos com `linha` e `coluna` do fonte, quando aplicável. |
+
+## Exemplo de compilação e execução
+
+Registro de uma execução de `examples/ast.min` com `--mostrar-etapas`. O arquivo começa com um comentário, por isso o primeiro token está na linha 2.
 
 ```text
-int x;
-x = 2 + 3 * 4;
-print(x);
-```
+Tokens:
+('KW_INT', 'int', 2, 1)
+('IDENT', 'x', 2, 5)
+('SEMICOLON', ';', 2, 6)
+('IDENT', 'x', 3, 1)
+('ASSIGN', '=', 3, 3)
+('INT_LITERAL', '2', 3, 5)
+('PLUS', '+', 3, 7)
+('INT_LITERAL', '3', 3, 9)
+('STAR', '*', 3, 11)
+('INT_LITERAL', '4', 3, 13)
+('SEMICOLON', ';', 3, 14)
+('KW_PRINT', 'print', 4, 1)
+('LPAREN', '(', 4, 6)
+('IDENT', 'x', 4, 7)
+('RPAREN', ')', 4, 8)
+('SEMICOLON', ';', 4, 9)
+('EOF', '', 5, 1)
 
-A árvore exibida é:
-
-```text
+AST:
 Programa
-├── Declaracao(x)
-├── Atribuicao(x)
-│   └── Binaria(+)
-│       ├── Inteiro(2)
-│       └── Binaria(*)
-│           ├── Inteiro(3)
-│           └── Inteiro(4)
+├── Declaracao(x) [int] [s0]
+├── Atribuicao(x) [int] [s0]
+│   └── Binaria(+) [int]
+│       ├── Inteiro(2) [int]
+│       └── Binaria(*) [int]
+│           ├── Inteiro(3) [int]
+│           └── Inteiro(4) [int]
 └── Saida
-    └── Variavel(x)
+    └── Variavel(x) [int] [s0]
+
+Símbolos:
+s0 = x (int, 2:5)
+
+RI:
+s0 = 0
+t1 = 3 * 4
+t2 = 2 + t1
+s0 = t2
+PRINT s0
+
+Tipos da memória: int int int
+
+Bytecode:
+PUSH_INT 0
+STORE 0
+PUSH_INT 3
+PUSH_INT 4
+MUL
+STORE 1
+PUSH_INT 2
+LOAD 1
+ADD
+STORE 2
+LOAD 2
+STORE 0
+LOAD 0
+PRINT
+HALT
+
+Saída do programa
+14
 ```
-
-A multiplicação fica no ramo direito da soma, preservando a precedência. Parênteses alteram o agrupamento; operações de mesma precedência associam à esquerda.
-
-Para demonstrar um erro sintático:
-
-```bash
-python compilador.py examples/erro_sintatico.min
-```
-
-O resultado inclui `Esperada uma expressão, encontrado RPAREN na linha 2, coluna 11`. O programa para no primeiro erro sintático e retorna código de saída 1. Erros léxicos também impedem a geração da AST.
-
-O arquivo inválido contém um comentário na primeira linha e `print(2 + );` na segunda; falta o operando direito da soma.
-
-### Saída e códigos de retorno
-
-* `Tokens:` lista tuplas no formato `(tipo, lexema, linha, coluna)`, incluindo `EOF`.
-* `Diagnósticos:` lista os erros léxicos; sem erros, a seção fica vazia.
-* `AST:` aparece após uma análise sintática bem-sucedida, exceto no modo `--somente-lexer`.
-* Erros de leitura e erros sintáticos são exibidos na saída de erro do terminal.
-* Código `0`: análise concluída com sucesso; código `1`: erro de leitura, léxico ou sintático; código `2`: argumentos de linha de comando inválidos.
-
-Use aspas quando o caminho do arquivo contiver espaços, por exemplo: `python compilador.py "examples/meu programa.min"`.
 
 ## Testes
-
-Os testes automatizados podem ser executados com:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Para executar apenas os testes do parser:
+Os testes cobrem a varredura léxica, o parser e os comandos de compilação e execução. A integração verifica o exemplo válido, a inspeção das etapas, a leitura do `.bc` pela VM e o bloqueio da execução em caso de erro mesmo com bytecode de uma compilação anterior.
 
-```bash
-python -m unittest discover -s tests -p "test_parser.py" -v
-```
+Em 1º de dezembro de 2026, os seis testes de integração passaram. A suíte completa rodou 28 testes e registrou duas falhas de subcaso em `test_parser.py`. O teste antigo `test_rejeita_construcoes_fora_do_escopo` ainda espera rejeitar um bloco e uma comparação que passaram a fazer parte da gramática.
 
-Para executar apenas os testes de integração:
+## Retrospectiva
 
-```bash
-python -m unittest discover -s tests -p "test_main.py" -v
-```
-
-### Cobertura e resultado verificado
-
-| Arquivo | Verificações |
-| --- | --- |
-| `test_processamento_simbolo_a_simbolo.py` | Tokens, posições, palavras reservadas, operadores, comentários, entrada vazia e caracteres inválidos |
-| `test_parser.py` | Declarações, atribuições, `print`, ordem dos comandos, entrada vazia e comentários, estrutura da AST, precedência, associatividade à esquerda, parênteses e consumo de EOF |
-| `test_parser.py` | Erros com token, linha e coluna; interrupção no primeiro erro; rejeição de construções fora do escopo; visualização completa da AST |
-| `test_main.py` | Execução do exemplo válido com AST, exemplo inválido com diagnóstico e exemplo original no modo léxico, incluindo códigos de saída |
-
-`test_lexer.py` configura a apresentação dos grupos de testes; os testes léxicos estão em `test_processamento_simbolo_a_simbolo.py`.
-
-Na verificação de 2 de novembro de 2026, a suíte completa passou com **25 testes**, incluindo casos adicionais executados com `subTest`:
-
-```text
-Ran 25 tests
-OK
-```
-
-Os testes inspecionam a estrutura das expressões sem executá-las. Por exemplo, `print(1 / 0);` é sintaticamente válido e gera uma AST, sem realizar a divisão.
-
-## Gramática reconhecida pelo parser
-
-```text
-programa   → item* EOF
-item       → declaracao | atribuicao | saida
-declaracao → "int" IDENT ";"
-atribuicao → IDENT "=" expressao ";"
-saida      → "print" "(" expressao ")" ";"
-expressao  → termo (("+" | "-") termo)*
-termo      → fator (("*" | "/") fator)*
-fator      → IDENT | INT_LITERAL | "(" expressao ")"
-```
-
-`*` na notação da gramática indica zero ou mais repetições. Multiplicação e divisão têm precedência sobre soma e subtração. Operadores de mesma precedência associam à esquerda: `10 - 3 - 2` gera `(10 - 3) - 2`. Parênteses alteram o agrupamento.
-
-O parser aceita entrada vazia, produzindo `Programa` com uma lista de itens vazia, e exige o consumo completo da entrada até `EOF`. `print(y);` é válido mesmo sem declaração de `y`, pois a verificação de variáveis não faz parte da análise sintática.
-
-## Organização do parser e da AST
-
-O parser está em `minilang/ast.py`. `Esperado()` consome um token do tipo exigido ou lança `SyntaxError`. `Programa()` reúne os comandos de `ListaItens()`; `Item()` seleciona declaração, atribuição ou saída. `Expressao()`, `Termo()` e `Fator()` constroem as expressões respeitando precedência e associatividade.
-
-Os nós produzidos são `Programa`, `Declaracao`, `Atribuicao`, `Print`, `Binaria`, `Inteiro` e `Variavel`. Na visualização, o nó `Print` aparece com o rótulo `Saida`. Os filhos de uma operação binária são exibidos na ordem esquerda, direita.
-
-## Conteúdo para a entrega do Trabalho 02
-
-* Parser e classes da AST: `minilang/ast.py`.
-* Visualização textual: `minilang/visualizador.py`.
-* Integração e execução: `compilador.py`.
-* Testes automatizados: pasta `tests/`, com resultado verificado acima.
-* Programa válido e AST correspondente: `examples/ast.min` e a seção de exemplo deste README.
-* Programa inválido e diagnóstico correspondente: `examples/erro_sintatico.min` e as instruções deste README.
-* Requisitos, comandos de execução, gramática e limitações: este README.
-
-## Organização do lexer
-
-O lexer mantém um cursor sobre o código-fonte e processa a entrada da esquerda para a direita.
-
-Durante a análise, são mantidas informações como:
-
-* posição inicial do lexema atual;
-* posição atual na entrada;
-* linha e coluna atuais;
-* linha e coluna de início do lexema;
-* tokens produzidos;
-* diagnósticos encontrados.
-
-A implementação utiliza operações específicas para avançar e consultar símbolos da entrada, reconhecer identificadores e números, tratar comentários e adicionar tokens ou diagnósticos ao resultado.
-
-Entre as operações utilizadas pelo lexer estão:
-
-* `scan_tokens()`
-* `scan_token()`
-* `at_end()`
-* `advance()`
-* `peek()`
-* `peek_next()`
-* `match()`
-* `add_token()`
-* `identifier()`
-* `number()`
-* `line_comment()`
-* `report_invalid_character()`
-
-O reconhecimento é realizado manualmente, sem divisão prévia da entrada em palavras ou tokens.
-
-## Escopo léxico
-
-O lexer da MiniLang reconhece:
-
-* palavras reservadas: `int`, `print`, `if`, `else` e `while`;
-* identificadores;
-* literais inteiros;
-* operador de atribuição `=`;
-* operadores aritméticos `+`, `-`, `*` e `/`;
-* operadores relacionais `==`, `!=`, `<`, `<=`, `>` e `>=`;
-* delimitadores `(`, `)`, `{`, `}` e `;`;
-* comentários de linha iniciados por `//`;
-* espaços em branco, tabulações e quebras de linha.
-
-Comentários e espaços em branco são consumidos pelo lexer, mas não são incluídos na lista de tokens.
-
-Ao final da entrada, o lexer produz um token `EOF`.
-
-## Limitações conhecidas
-
-O parser reconhece declarações `int x;`, atribuições, `print`, identificadores, inteiros e expressões com `+`, `-`, `*`, `/` e parênteses. Declarações com inicialização (`int x = 1;`), `if`, `else`, `while`, blocos, operadores relacionais e unários estão fora do escopo. O parser não verifica declarações de variáveis nem executa o programa.
+A divisão entre compilador e VM permitiu testar a tradução e a execução separadamente. No modo integrado, a VM recebe o bytecode em memória após uma compilação bem-sucedida. Isso evita usar um arquivo antigo. A ampliação da gramática exigiu rever o escopo dos testes anteriores. Uma melhoria é atualizar as expectativas que ainda são do segundo trabalho e acrescentar à suíte casos próprios de análise semântica e da VM.
