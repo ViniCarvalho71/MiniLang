@@ -12,7 +12,7 @@ As contribuições listadas abaixo foram identificadas no histórico do Git.
 
 | Integrante | RA | Contribuição |
 | --- | --- | --- |
-| Mauricio Shiguemitsu Kamado Ikeda | 199029 | Implementação da máquina virtual e participação nas primeiras versões do lexer e da AST. |
+| Mauricio Shiguemitsu Kamado Ikeda | 1999029 | Implementação da máquina virtual e participação nas primeiras versões do lexer e da AST. |
 | Paulo Henrique Almeida Veloso Leite | 2008124 | Análise semântica e extensão do lexer e do parser para booleanos, blocos e controle de fluxo. |
 | Vinícius de Andrade Costa | 2002512 | Geração da representação intermediária (RI) e primeira visualização textual da AST. |
 | Vinícius Estevão Consolino Brandi | 2002558 | Varredura símbolo a símbolo, testes e integração do compilador com a VM. |
